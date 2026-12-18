@@ -7,6 +7,26 @@
   <title>Inventooo – Inventar einfach im Griff</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    (() => {
+      if (!('serviceWorker' in navigator)) return;
+      const cleanupKey = 'inventooo-root-worker-cleaned-v1';
+      navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+        const rootScope = `${location.origin}/`;
+        const rootWorkers = registrations.filter((registration) => registration.scope === rootScope);
+        if (!rootWorkers.length) return;
+        await Promise.all(rootWorkers.map((registration) => registration.unregister()));
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+        if (!sessionStorage.getItem(cleanupKey)) {
+          sessionStorage.setItem(cleanupKey, '1');
+          location.reload();
+        }
+      });
+    })();
+  </script>
 </head>
 <body>
   <header>
