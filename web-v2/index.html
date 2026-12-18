@@ -31,8 +31,93 @@
 
   <title>Inventooo – Inventar- und Lagerverwaltung</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    .web-install-card {
+      position: fixed;
+      z-index: 999999;
+      right: 20px;
+      bottom: 20px;
+      width: min(390px, calc(100vw - 32px));
+      padding: 18px;
+      border: 1px solid rgba(255, 138, 61, .34);
+      border-radius: 22px;
+      background: rgba(24, 24, 25, .96);
+      color: #fff;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, .32);
+      font: 16px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      backdrop-filter: blur(18px);
+    }
+    .web-install-card[hidden] { display: none; }
+    .web-install-card__top { display: flex; gap: 14px; align-items: flex-start; }
+    .web-install-card__icon { width: 50px; height: 50px; border-radius: 14px; }
+    .web-install-card__copy { flex: 1; min-width: 0; }
+    .web-install-card__title { margin: 1px 0 4px; font-size: 18px; font-weight: 800; }
+    .web-install-card__text { margin: 0; color: #c9c9cb; font-size: 14px; }
+    .web-install-card__close { border: 0; background: transparent; color: #aaa; font-size: 24px; cursor: pointer; }
+    .web-install-card__actions { display: flex; gap: 10px; margin-top: 16px; }
+    .web-install-card__button { flex: 1; border: 0; border-radius: 13px; padding: 12px 15px; font: inherit; font-weight: 800; cursor: pointer; }
+    .web-install-card__button--primary { background: #ff8a3d; color: #1d120b; }
+    .web-install-card__button--secondary { background: #303033; color: #eee; }
+    @media (max-width: 560px) {
+      .web-install-card { right: 16px; bottom: 16px; }
+    }
+  </style>
 </head>
 <body>
+  <aside class="web-install-card" id="web-install-card" role="dialog" aria-label="Inventooo installieren" hidden>
+    <div class="web-install-card__top">
+      <img class="web-install-card__icon" src="icons/Icon-192.png" alt="">
+      <div class="web-install-card__copy">
+        <p class="web-install-card__title">Inventooo installieren</p>
+        <p class="web-install-card__text" id="web-install-text">Nutze Inventooo wie eine normale App in einem eigenen Fenster.</p>
+      </div>
+      <button class="web-install-card__close" id="web-install-close" type="button" aria-label="Schließen">×</button>
+    </div>
+    <div class="web-install-card__actions">
+      <button class="web-install-card__button web-install-card__button--secondary" id="web-install-later" type="button">Später</button>
+      <button class="web-install-card__button web-install-card__button--primary" id="web-install-button" type="button">Installieren</button>
+    </div>
+  </aside>
+  <script>
+    (() => {
+      const card = document.getElementById('web-install-card');
+      const text = document.getElementById('web-install-text');
+      const installButton = document.getElementById('web-install-button');
+      const dismissKey = 'inventooo-install-card-dismissed-v1';
+      const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      const safari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+      let deferredPrompt = null;
+
+      const hide = () => { card.hidden = true; };
+      const dismiss = () => { localStorage.setItem(dismissKey, '1'); hide(); };
+      const show = () => {
+        if (!standalone && !localStorage.getItem(dismissKey)) card.hidden = false;
+      };
+
+      document.getElementById('web-install-close').addEventListener('click', dismiss);
+      document.getElementById('web-install-later').addEventListener('click', dismiss);
+      window.addEventListener('appinstalled', () => { deferredPrompt = null; hide(); });
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        show();
+      });
+      installButton.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          hide();
+          return;
+        }
+        text.textContent = safari
+          ? 'In Safari: Teilen öffnen und „Zum Dock hinzufügen“ oder „Zum Home-Bildschirm“ wählen.'
+          : 'Klicke auf das Installationssymbol in der Adressleiste oder wähle im Browser-Menü „App installieren“.';
+        installButton.hidden = true;
+      });
+      if (!standalone) setTimeout(show, 1800);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
